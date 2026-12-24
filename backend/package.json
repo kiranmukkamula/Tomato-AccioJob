@@ -7,7 +7,14 @@
     "start": "node src/db/migrate.js && node src/start.js",
     "start:api": "node src/api.js",
     "start:worker": "node src/worker.js",
-    "migrate": "node src/db/migrate.js"
+    "migrate": "node src/db/migrate.js",
+    "test": "jest --testPathIgnorePatterns=concurrency.integration.test.js",
+    "test:live": "jest tests/concurrency.integration.test.js --runInBand",
+    "simulate": "node scripts/simulator.js"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 20000
   },
   "engines": {
     "node": ">=20.0.0"
@@ -20,6 +27,11 @@
     "ioredis": "^5.6.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.14.1",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
   }
 }

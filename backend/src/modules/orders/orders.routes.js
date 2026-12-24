@@ -12,7 +12,7 @@ const {
 } = require('./orders.schema');
 const { createOrdersService } = require('./orders.service');
 
-function createOrdersRouter({ pool, jwtSecret, onOrderReady }) {
+function createOrdersRouter({ pool, jwtSecret, onOrderReady, onStatusChanged }) {
   const router = express.Router();
   const ordersService = createOrdersService({ pool });
   const auth = authenticate(jwtSecret);
@@ -81,6 +81,13 @@ function createOrdersRouter({ pool, jwtSecret, onOrderReady }) {
           await onOrderReady({
             outboxId: result.outboxEventId,
             orderId: result.order.id,
+          });
+        }
+
+        if (typeof onStatusChanged === 'function') {
+          await onStatusChanged({
+            orderId: result.order.id,
+            order: result.order,
           });
         }
 

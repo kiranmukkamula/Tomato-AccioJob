@@ -9,6 +9,8 @@ const { sweepOfflineRiders, rebuildRiderGeoIndex } = require('./modules/riders/r
 const { JOB_NAMES, createDispatchQueue } = require('./modules/dispatch/dispatch.queues');
 const { relayPendingOutboxEvents } = require('./modules/dispatch/dispatch.outbox');
 const { createDispatchService } = require('./modules/dispatch/dispatch.service');
+const { createTrackingPubSub } = require('./modules/tracking/pubsub');
+const { createTrackingService } = require('./modules/tracking/tracking.service');
 const logger = require('./utils/logger');
 
 const OFFLINE_SWEEP_INTERVAL_MS = 15000;
@@ -42,11 +44,14 @@ async function startWorker() {
   });
 
   const dispatchQueue = createDispatchQueue({ connection: bullQueueConnection });
+  const trackingPubSub = createTrackingPubSub({ subscriberClient: null, publisherClient: redisClient });
+  const trackingService = createTrackingService({ pool, pubsub: trackingPubSub });
   const dispatchService = createDispatchService({
     pool,
     redisClient,
     dispatchQueue,
     env,
+    onOfferAccepted: ({ orderId }) => trackingService.publishOrderStatusChange({ orderId }),
   });
 
   const dispatchWorker = new Worker(

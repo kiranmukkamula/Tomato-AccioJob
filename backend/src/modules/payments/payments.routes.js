@@ -9,7 +9,7 @@ const { createPaymentsService } = require('./payments.service');
 /**
  * Mounts POST /api/payments/webhook with express.raw() BEFORE express.json().
  */
-function createPaymentsWebhookRouter({ pool, webhookSecret }) {
+function createPaymentsWebhookRouter({ pool, webhookSecret, onPaymentSucceeded }) {
   const router = express.Router();
   const paymentsService = createPaymentsService({ pool });
 
@@ -46,6 +46,9 @@ function createPaymentsWebhookRouter({ pool, webhookSecret }) {
         }
 
         const result = await paymentsService.processPaymentWebhook(validated.data);
+        if (!result.duplicate && !result.ignored && typeof onPaymentSucceeded === 'function') {
+          await onPaymentSucceeded({ orderId: result.order_id, status: result.status });
+        }
         return res.status(200).json(result);
       } catch (error) {
         return next(error);
