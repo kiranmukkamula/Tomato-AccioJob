@@ -6,6 +6,9 @@ const { loadEnv } = require('./config/env');
 const { createPostgresPool, closePostgresPool } = require('./config/postgres');
 const { createRedisClient, closeRedisClient } = require('./config/redis');
 const { createHealthRouter } = require('./modules/health/health.routes');
+const { createAuthRouter } = require('./modules/auth/auth.routes');
+const { createEvalRouter } = require('./modules/eval/eval.routes');
+const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const logger = require('./utils/logger');
 
 function createApp({ pool, redisClient, env }) {
@@ -15,15 +18,15 @@ function createApp({ pool, redisClient, env }) {
   // Health routes do not depend on JSON parsing.
   app.use(createHealthRouter({ pool, redisClient, env }));
 
-  // Placeholder 404 handler (consistent error format expanded in Step 2).
-  app.use((_req, res) => {
-    res.status(404).json({
-      error: {
-        code: 'NOT_FOUND',
-        message: 'Route not found',
-      },
-    });
-  });
+  // Note: Step 3 mounts POST /api/payments/webhook with express.raw() BEFORE express.json().
+  app.use(express.json({ limit: '256kb' }));
+
+  // API routes
+  app.use('/api/auth', createAuthRouter({ pool, jwtSecret: env.JWT_SECRET }));
+  app.use('/api/eval', createEvalRouter({ pool, redisClient, env }));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
