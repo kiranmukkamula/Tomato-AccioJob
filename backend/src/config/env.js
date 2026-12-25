@@ -27,6 +27,16 @@ const envSchema = z.object({
   WORKER_HEARTBEAT_TTL_SECONDS: z.coerce.number().int().min(5).max(120).default(15),
 
   LLM_API_KEY: z.string().optional().default(''),
+}).superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production') {
+    if (env.JWT_SECRET === 'dev-jwt-secret-change-me' || env.JWT_SECRET.length < 16) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'Production JWT_SECRET must be explicitly set to a strong value (min 16 characters)',
+      });
+    }
+  }
 });
 
 function loadEnv() {

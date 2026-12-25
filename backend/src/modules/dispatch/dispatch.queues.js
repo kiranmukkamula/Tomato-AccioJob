@@ -10,11 +10,11 @@ const JOB_NAMES = Object.freeze({
 });
 
 function buildDispatchJobId(outboxId) {
-  return `dispatch-outbox:${outboxId}`;
+  return `dispatch-outbox-${outboxId}`;
 }
 
 function buildExpireOfferJobId(offerId) {
-  return `expire-offer:${offerId}`;
+  return `expire-offer-${offerId}`;
 }
 
 function createDispatchQueue({ connection }) {
