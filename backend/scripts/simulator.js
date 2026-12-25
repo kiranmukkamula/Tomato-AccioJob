@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 
 function parseArgs(argv) {
   const args = {
-    baseUrl: process.env.SIMULATOR_BASE_URL || 'http://localhost:8080',
+    baseUrl: process.env.SIMULATOR_BASE_URL || 'http://localhost:8081',
     webhookSecret: process.env.WEBHOOK_SECRET || 'whsec_aiopen_r2_test',
     orders: Number(process.env.SIMULATOR_ORDERS || 200),
     riders: Number(process.env.SIMULATOR_RIDERS || 100),
