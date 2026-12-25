@@ -84,6 +84,8 @@ async function runSimulator() {
 
   const { riders, restaurants, customers } = actorsRes.body;
   const orderAssignments = new Map(); // orderId -> Set<riderId>
+  const ordersOffered = new Set(); // unique orderIds that received at least one offer
+  const ordersIgnored = new Set(); // unique orderIds with at least one ignored offer
   const riderLoads = new Map(riders.map((r) => [r.id, 0]));
   const readyAtByOrder = new Map();
   const assignmentLatenciesMs = [];
@@ -169,9 +171,11 @@ async function runSimulator() {
         for (const offer of offersRes.body.offers) {
           if (seenOfferActions.has(offer.offer_id)) continue;
           seenOfferActions.add(offer.offer_id);
+          ordersOffered.add(offer.order_id);
 
           if (Math.random() > cfg.acceptProbability) {
             ignoredOffersCount += 1;
+            ordersIgnored.add(offer.order_id);
             continue;
           }
 
@@ -212,16 +216,31 @@ async function runSimulator() {
   const percentile = (arr, p) =>
     arr.length === 0 ? null : arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
 
+  const ordersAcceptedCount = orderAssignments.size;
+  const ordersIgnoredOnlyCount = Array.from(ordersIgnored).filter(
+    (orderId) => !orderAssignments.has(orderId)
+  ).length;
+  const ordersOfferedNotAcceptedCount = Array.from(ordersOffered).filter(
+    (orderId) => !orderAssignments.has(orderId)
+  ).length;
+  const ordersUnassignedCount = readyCount - ordersAcceptedCount;
+  const ordersNeverOfferedInWindow = Math.max(0, readyCount - ordersOffered.size);
+
   const summary = {
     durationMs: Date.now() - startedAt,
     ordersRequested: cfg.orders,
     ordersCreated: createdCount,
     ordersPaid: paidCount,
     ordersReady: readyCount,
+    ordersAccepted: ordersAcceptedCount,
+    ordersUnassigned: ordersUnassignedCount,
+    ordersOfferedNotAccepted: ordersOfferedNotAcceptedCount,
+    ordersIgnoredNotAccepted: ordersIgnoredOnlyCount,
+    ordersNeverOfferedInWindow,
     offersAccepted: acceptedOffersCount,
     offersIgnoredForExpiry: ignoredOffersCount,
     assignmentSuccessRate:
-      readyCount > 0 ? Number((acceptedOffersCount / readyCount).toFixed(4)) : 0,
+      readyCount > 0 ? Number((ordersAcceptedCount / readyCount).toFixed(4)) : 0,
     duplicateAssignments,
     capacityViolations,
     dispatchLatencyMs: {
